@@ -1,0 +1,42 @@
+name: Build Crossy Brick for Trimui Brick Pro (ARM64)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-arm64:
+    runs-on: ubuntu-24.04-arm
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install SDL2 development libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libsdl2-dev
+
+      - name: Compile Crossy Brick ARM64 binary
+        run: |
+          gcc -O2 -Wall -Wextra crossy_brick.c -o crossy_brick $(sdl2-config --cflags --libs) -lm
+          chmod +x crossy_brick
+
+      - name: Create Trimui Brick Pro launch script
+        run: |
+          cat << 'EOF' > CrossyBrick.sh
+          #!/bin/sh
+          DIR="$(dirname "$0")"
+          cd "$DIR"
+          ./crossy_brick
+          EOF
+          chmod +x CrossyBrick.sh
+
+      - name: Upload Trimui Brick Pro Release Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CrossyBrick-TrimuiBrickPro-ARM64
+          path: |
+            crossy_brick
+            CrossyBrick.sh
